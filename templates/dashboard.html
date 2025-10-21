@@ -1,0 +1,405 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - SQL Query Runner{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>SQL Query Runner</h2>
+                <div>
+                    <a href="/db/query_management" class="btn btn-sm btn-outline-success me-2">Query Management</a>
+                    <a href="/db/query_history" class="btn btn-sm btn-outline-info me-2">Query History</a>
+                    <a href="/auth/logout" class="btn btn-sm btn-outline-danger">Logout</a>
+                </div>
+            </div>
+            
+            <!-- Error Messages -->
+            {% if request.session.get('error') %}
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                {{ request.session.pop('error') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endif %}
+            
+            <!-- Success Messages -->
+            {% if request.session.get('success_message') %}
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                {{ request.session.pop('success_message') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endif %}
+            
+            <!-- Database Selection -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5>Select Database</h5>
+                </div>
+                <div class="card-body">
+                    <form id="dbSelectionForm">
+                        <div class="mb-3">
+                            <label for="db_type" class="form-label">Database Type</label>
+                            <select class="form-select" id="db_type" name="db_type" required>
+                                <option value="">Select Database Type</option>
+    <option value="mysql">MySQL</option>
+    <option value="postgresql">PostgreSQL</option>
+  </select>
+                        </div>
+                        <button type="button" class="btn btn-primary" onclick="connectToDatabase()">Connect</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Database List (Hidden initially) -->
+            <div class="card mb-4" id="databaseListCard" style="display: none;">
+                <div class="card-header">
+                    <h5>Select Database</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="databaseSelect" class="form-label">Choose Database</label>
+                        <select class="form-select" id="databaseSelect" name="databaseSelect">
+                            <option value="">Select a database...</option>
+                        </select>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-primary" onclick="selectDatabase()" id="selectDbBtn" disabled>Select Database</button>
+                        <button type="button" class="btn btn-secondary" onclick="goBack()">Back to Database Type</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Query Interface (Hidden initially) -->
+            <div class="card" id="queryCard" style="display: none;">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5>Query Interface</h5>
+                    <div>
+                        <span class="badge bg-info me-2" id="currentDbInfo"></span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="changeDatabase()">Change Database</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <form id="queryForm">
+                        <div class="mb-3">
+                            <label for="query" class="form-label">SQL Query</label>
+                            <textarea class="form-control" id="query" name="query" rows="8" placeholder="Enter your SQL query here...">{{ request.query_params.get('query', '') }}</textarea>
+                        </div>
+                        <div class="mb-3">
+                            <button type="submit" class="btn btn-success">Execute Query</button>
+                            <button type="button" class="btn btn-outline-primary ms-2" onclick="saveQuery()">Save Query</button>
+                            <button type="button" class="btn btn-outline-warning ms-2" onclick="scheduleQuery()">Schedule Query</button>
+                        </div>
+</form>
+                    
+                    <!-- Query Results -->
+                    <div id="queryResults" style="display: none;"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <a href="/db/query_management" class="btn btn-outline-success btn-sm mb-2 w-100">Query Management</a>
+                    <a href="/db/query_history" class="btn btn-outline-info btn-sm mb-2 w-100">Query History</a>
+                </div>
+            </div>
+            
+            <!-- Connection Status -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6>Connection Status</h6>
+                </div>
+                <div class="card-body">
+                    <div id="connectionStatus">
+                        <span class="text-muted">Not connected</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentDbType = '';
+let currentDatabase = '';
+
+document.getElementById('db_type').addEventListener('change', function() {
+    currentDbType = this.value;
+});
+
+document.getElementById('databaseSelect').addEventListener('change', function() {
+    const selectBtn = document.getElementById('selectDbBtn');
+    selectBtn.disabled = !this.value;
+});
+
+document.getElementById('queryForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    executeQuery();
+});
+
+// Check if there's a query parameter and auto-show query interface
+const urlParams = new URLSearchParams(window.location.search);
+const queryParam = urlParams.get('query');
+if (queryParam) {
+    // If there's a query parameter, pre-fill it
+    document.getElementById('query').value = queryParam;
+}
+
+// Check if user is already connected and show appropriate interface
+checkConnectionStatus();
+
+function checkConnectionStatus() {
+    // Check if user has connection info in session
+    fetch('/db/check_connection')
+    .then(response => response.json())
+    .then(data => {
+        if (data.connected) {
+            // User is connected, show the appropriate interface
+            currentDbType = data.db_type;
+            currentDatabase = data.database;
+            
+            // Update UI
+            document.getElementById('db_type').value = data.db_type;
+            document.getElementById('connectionStatus').innerHTML = `<span class="text-success">Connected to ${data.db_type.toUpperCase()}: ${data.database}</span>`;
+            document.getElementById('currentDbInfo').textContent = `${data.db_type.toUpperCase()}: ${data.database}`;
+            
+            // Show query interface
+            document.getElementById('queryCard').style.display = 'block';
+            
+            // If there's a query parameter, execute it automatically
+            const queryParam = urlParams.get('query');
+            if (queryParam && queryParam.trim()) {
+                setTimeout(() => {
+                    executeQuery();
+                }, 500); // Small delay to ensure UI is ready
+            }
+        }
+    })
+    .catch(error => {
+        console.log('Not connected or error checking connection');
+    });
+}
+
+function connectToDatabase() {
+    const dbType = document.getElementById('db_type').value;
+    if (!dbType) {
+        alert('Please select a database type');
+        return;
+    }
+    
+    currentDbType = dbType;
+    
+    // Show loading
+    document.getElementById('connectionStatus').innerHTML = '<span class="text-warning">Connecting...</span>';
+    
+    // Connect to database server
+    fetch('/db/connect_static', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: `db_type=${dbType}`
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            document.getElementById('connectionStatus').innerHTML = '<span class="text-success">Connected to ' + dbType.toUpperCase() + '</span>';
+            loadDatabases();
+        } else {
+            document.getElementById('connectionStatus').innerHTML = '<span class="text-danger">Connection failed: ' + data.message + '</span>';
+        }
+    })
+    .catch(error => {
+        document.getElementById('connectionStatus').innerHTML = '<span class="text-danger">Connection error</span>';
+        console.error('Error:', error);
+    });
+}
+
+function loadDatabases() {
+    fetch('/db/get_databases')
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const databaseSelect = document.getElementById('databaseSelect');
+            databaseSelect.innerHTML = '<option value="">Select a database...</option>';
+            
+            data.databases.forEach(db => {
+                const option = document.createElement('option');
+                option.value = db;
+                option.textContent = db;
+                databaseSelect.appendChild(option);
+            });
+            
+            document.getElementById('databaseListCard').style.display = 'block';
+        }
+    });
+}
+
+function selectDatabase() {
+    const databaseSelect = document.getElementById('databaseSelect');
+    const selectedDatabase = databaseSelect.value;
+    
+    if (!selectedDatabase) {
+        alert('Please select a database');
+        return;
+    }
+    
+    currentDatabase = selectedDatabase;
+    
+    // Set database in session
+    fetch('/db/set_database', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: `database=${selectedDatabase}`
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            document.getElementById('currentDbInfo').textContent = `${currentDbType.toUpperCase()}: ${selectedDatabase}`;
+            document.getElementById('queryCard').style.display = 'block';
+            document.getElementById('databaseListCard').style.display = 'none';
+        }
+    });
+}
+
+function executeQuery() {
+    const query = document.getElementById('query').value;
+    if (!query.trim()) {
+        alert('Please enter a query');
+        return;
+    }
+    
+    const resultsDiv = document.getElementById('queryResults');
+    resultsDiv.innerHTML = '<div class="text-center"><div class="spinner-border" role="status"></div></div>';
+    resultsDiv.style.display = 'block';
+    
+    fetch('/db/execute_query', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: `query=${encodeURIComponent(query)}`
+    })
+    .then(response => response.json())
+    .then(data => {
+        displayResults(data);
+    })
+    .catch(error => {
+        resultsDiv.innerHTML = '<div class="alert alert-danger">Error executing query: ' + error.message + '</div>';
+    });
+}
+
+function displayResults(data) {
+    const resultsDiv = document.getElementById('queryResults');
+    
+    if (data.success) {
+        let html = '<div class="alert alert-success">Query executed successfully!</div>';
+        
+        if (data.data && data.data.length > 0) {
+            html += '<div class="table-responsive"><table class="table table-striped table-bordered">';
+            html += '<thead><tr>';
+            data.columns.forEach(col => {
+                html += `<th>${col}</th>`;
+            });
+            html += '</tr></thead><tbody>';
+            
+            data.data.forEach(row => {
+                html += '<tr>';
+                row.forEach(cell => {
+                    html += `<td>${cell || ''}</td>`;
+                });
+                html += '</tr>';
+            });
+            html += '</tbody></table></div>';
+            
+            html += `<button class="btn btn-outline-success" onclick="exportCSV()">📥 Export CSV</button>`;
+        } else {
+            html += '<p>No data returned.</p>';
+        }
+        
+        resultsDiv.innerHTML = html;
+    } else {
+        resultsDiv.innerHTML = '<div class="alert alert-danger">Error: ' + data.message + '</div>';
+    }
+}
+
+function goBack() {
+    document.getElementById('databaseListCard').style.display = 'none';
+    document.getElementById('queryCard').style.display = 'none';
+    document.getElementById('connectionStatus').innerHTML = '<span class="text-muted">Not connected</span>';
+    // Reset dropdown
+    document.getElementById('databaseSelect').innerHTML = '<option value="">Select a database...</option>';
+    document.getElementById('selectDbBtn').disabled = true;
+}
+
+function changeDatabase() {
+    document.getElementById('queryCard').style.display = 'none';
+    document.getElementById('databaseListCard').style.display = 'block';
+}
+
+function saveQuery() {
+    const query = document.getElementById('query').value;
+    if (!query.trim()) {
+        alert('Please enter a query to save');
+        return;
+    }
+    
+    const name = prompt('Enter a name for this query:');
+    if (!name) return;
+    
+    fetch('/db/save_query', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: `query_name=${encodeURIComponent(name)}&query_text=${encodeURIComponent(query)}&description=`
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Query saved successfully!');
+        } else {
+            alert('Error saving query: ' + data.message);
+        }
+    });
+}
+
+function scheduleQuery() {
+    const query = document.getElementById('query').value;
+    if (!query.trim()) {
+        alert('Please enter a query to schedule');
+        return;
+    }
+    
+    // Redirect to query management for scheduling
+    window.location.href = '/db/query_management';
+}
+
+function exportCSV() {
+    const query = document.getElementById('query').value;
+    
+    // Create a form and submit it as POST
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/db/export_csv';
+    form.target = '_blank';
+    
+    const queryInput = document.createElement('input');
+    queryInput.type = 'hidden';
+    queryInput.name = 'query';
+    queryInput.value = query;
+    
+    form.appendChild(queryInput);
+    document.body.appendChild(form);
+    form.submit();
+    document.body.removeChild(form);
+}
+</script>
+{% endblock %}

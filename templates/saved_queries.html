@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+  <div class="col-md-12">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h3>My Saved Queries</h3>
+      <div>
+        <a href="/db/dashboard" class="btn btn-sm btn-primary me-2">Back to Query Runner</a>
+        <a href="/auth/logout" class="btn btn-sm btn-outline-danger">Logout</a>
+      </div>
+    </div>
+
+    {% if success_message %}
+      <div class="alert alert-success alert-dismissible fade show" role="alert">
+        {{ success_message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endif %}
+
+    {% if error %}
+      <div class="alert alert-danger" role="alert">
+        {{ error }}
+      </div>
+    {% endif %}
+
+    {% if saved_queries %}
+      <div class="row">
+        {% for query in saved_queries %}
+          <div class="col-md-6 mb-4">
+            <div class="card shadow h-100">
+              <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <h5 class="card-title mb-0">{{ query.query_name }}</h5>
+                  <span class="badge bg-secondary">{{ query.created_at.strftime('%Y-%m-%d') if query.created_at else 'N/A' }}</span>
+                </div>
+                
+                {% if query.description %}
+                  <p class="card-text text-muted mb-3">{{ query.description }}</p>
+                {% endif %}
+                
+                <div class="bg-light p-2 rounded mb-3" style="max-height: 150px; overflow-y: auto;">
+                  <pre class="mb-0" style="font-size: 0.85rem; white-space: pre-wrap;">{{ query.query_text }}</pre>
+                </div>
+                
+                <div class="d-flex gap-2">
+                  <form method="post" action="/db/load_query" class="flex-grow-1">
+                    <input type="hidden" name="query_id" value="{{ query.id }}">
+                    <button type="submit" class="btn btn-success w-100">
+                      ▶️ Execute Query
+                    </button>
+                  </form>
+                  <form method="post" action="/db/delete_query" onsubmit="return confirm('Are you sure you want to delete this query?');">
+                    <input type="hidden" name="query_id" value="{{ query.id }}">
+                    <button type="submit" class="btn btn-outline-danger">
+                      🗑️
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card shadow">
+        <div class="card-body text-center py-5">
+          <h5 class="text-muted mb-3">No saved queries yet</h5>
+          <p class="text-muted mb-4">Save your frequently used SQL queries for quick access later!</p>
+          <a href="/db/dashboard" class="btn btn-primary">Go to Query Runner</a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+{% endblock %}
+
+

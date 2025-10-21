@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database for Application Data
+  postgres:
+    image: postgres:15
+    container_name: sql-query-runner-postgres
+    environment:
+      - POSTGRES_DB=sql_query_runner
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres123
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - sql-network
+
+  sql-query-runner:
+    build: .
+    container_name: sql-query-runner-app
+    ports:
+      - "8021:8021"
+    volumes:
+      # Mount static files for development (optional)
+      - ./static:/app/static
+      - ./templates:/app/templates
+    environment:
+      # Application Database Configuration (PostgreSQL)
+      - DATABASE_URL=postgresql+psycopg2://postgres:postgres123@postgres:5432/sql_query_runner
+      - APP_DB_HOST=postgres
+      - APP_DB_PORT=5432
+      - APP_DB_USERNAME=postgres
+      - APP_DB_PASSWORD=postgres123
+      - APP_DB_NAME=sql_query_runner
+      # Email configuration (update these with your values)
+      - MAIL_USERNAME=reports-arch@archtelecom.net
+      - MAIL_PASSWORD=gtdrlknjfjqhvzsj
+      - MAIL_FROM=reports-arch@archtelecom.net
+      - MAIL_PORT=587
+      - MAIL_SERVER=smtp.office365.com
+      - MAIL_STARTTLS=True
+      - MAIL_SSL_TLS=False
+      - MAIL_FROM_NAME=SQL Query Runner
+      # Secret key for sessions
+      - SECRET_KEY=your_secret_key_here_change_in_production
+      # Static Database Credentials (update these with your values)
+      - MYSQL_HOST=localhost
+      - MYSQL_PORT=3306
+      - MYSQL_USERNAME=root
+      - MYSQL_PASSWORD=
+      - POSTGRES_HOST=localhost
+      - POSTGRES_PORT=5432
+      - POSTGRES_USERNAME=postgres
+      - POSTGRES_PASSWORD=
+    depends_on:
+      - postgres
+    restart: unless-stopped
+    networks:
+      - sql-network
+
+networks:
+  sql-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local

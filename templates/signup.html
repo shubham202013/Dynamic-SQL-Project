@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h3 class="mb-3">Signup</h3>
+<form action="/auth/signup" method="post">
+    <div class="mb-3">
+      <label>Email</label>
+      <input type="email" name="email" class="form-control" required>
+    </div>
+    <div class="mb-3">
+      <label>Password</label>
+      <input type="password" name="password" class="form-control" required maxlength="72">
+    </div>
+    <button class="btn btn-primary">Sign Up</button>
+  </form>
+  
+<a href="/auth/login">Login</a>
+{% endblock %}

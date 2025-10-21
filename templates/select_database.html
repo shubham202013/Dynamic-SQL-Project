@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+  <div class="col-md-8 mx-auto">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h3>Select Database</h3>
+      <div>
+        <a href="/db/dashboard" class="btn btn-sm btn-outline-secondary me-2">Change Connection</a>
+        <a href="/auth/logout" class="btn btn-sm btn-outline-danger">Logout</a>
+      </div>
+    </div>
+
+    {% if error %}
+      <div class="alert alert-danger" role="alert">
+        {{ error }}
+      </div>
+    {% endif %}
+
+    <div class="card shadow mb-3">
+      <div class="card-body">
+        <h6 class="text-muted mb-2">Connected to:</h6>
+        <p class="mb-0"><strong>{{ db_type|upper }}</strong> at <code>{{ host }}</code></p>
+        {% if current_database %}
+          <p class="mb-0 mt-2"><small class="text-muted">Current database: <strong>{{ current_database }}</strong></small></p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card shadow">
+      <div class="card-body p-4">
+        <h5 class="card-title mb-3">Available Databases</h5>
+        <form method="post" action="/db/select_database">
+          <div class="mb-3">
+            <label class="form-label">Choose a Database</label>
+            <select class="form-select" name="database" required>
+              <option value="">-- Select Database --</option>
+              {% for db in databases %}
+                <option value="{{ db.Database if db.Database else db.datname }}">
+                  {{ db.Database if db.Database else db.datname }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          
+          <button class="btn btn-success w-100">Connect to Database</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
