@@ -25,6 +25,12 @@ POSTGRES_PORT = os.getenv("POSTGRES_PORT", "5432")
 POSTGRES_USERNAME = os.getenv("POSTGRES_USERNAME", "postgres")
 POSTGRES_PASSWORD = os.getenv("POSTGRES_PASSWORD", "")
 
+SQLSERVER_HOST = os.getenv("SQLSERVER_HOST", "localhost")
+SQLSERVER_PORT = os.getenv("SQLSERVER_PORT", "1433")
+SQLSERVER_USERNAME = os.getenv("SQLSERVER_USERNAME", "sa")
+SQLSERVER_PASSWORD = os.getenv("SQLSERVER_PASSWORD", "")
+SQLSERVER_DATABASE = os.getenv("SQLSERVER_DATABASE", "master")
+
 # Application Database Configuration (PostgreSQL)
 APP_DB_HOST = os.getenv("APP_DB_HOST", "localhost")
 APP_DB_PORT = os.getenv("APP_DB_PORT", "5432")

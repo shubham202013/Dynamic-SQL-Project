@@ -7,6 +7,7 @@ email-validator
 itsdangerous
 mysql-connector-python
 psycopg2-binary
+pyodbc
 starlette
 pandas
 apscheduler

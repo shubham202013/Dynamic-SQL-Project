@@ -171,7 +171,7 @@ INSERT INTO users (email, password, created_at) VALUES ('user@example.com', 'pas
 ## Features
 
 - ✅ **User Authentication**: Sign up and login system
-- ✅ **Static Database Connections**: Pre-configured MySQL and PostgreSQL connections
+- ✅ **Static Database Connections**: Pre-configured MySQL, PostgreSQL, and SQL Server connections
 - ✅ **Database Selection**: Easy dropdown selection of database type and specific database
 - ✅ **Query Execution**: Run SQL queries with results display
 - ✅ **Query History**: Track all executed queries per user
@@ -189,6 +189,41 @@ If port 8021 is already in use, change it in `docker-compose.yml`:
 ports:
   - "8022:8021"  # Use port 8022 instead
 ```
+
+### Database Connection Issues
+
+If you're getting connection errors like `Unknown MySQL server host '@220@archmssql.archtelecom.net'`, this usually means:
+
+1. **Wrong credentials in docker-compose.yml**: Update the MySQL/PostgreSQL credentials in the `environment` section
+2. **Network connectivity**: Ensure the database server is accessible from Docker
+3. **Port conflicts**: Make sure the ports aren't already in use
+
+### Test Database Connections
+
+Use the provided test script to verify your database connections:
+
+```bash
+# Test connections inside Docker container
+docker exec -it sql-query-runner-app python test_connections.py
+
+# Or test locally (set environment variables first)
+python test_connections.py
+```
+
+### MySQL Connection Issues
+
+- Verify MySQL server is running and accessible
+- Check firewall settings
+- Ensure MySQL user has proper permissions
+- Test connection with: `mysql -h archmssql.archtelecom.net -P 220 -u root -p`
+
+### SQL Server Connection Issues
+
+- Ensure SQL Server is running and accessible
+- Check if SQL Server Authentication is enabled (not just Windows Authentication)
+- Verify the user has proper permissions
+- Test connection with: `sqlcmd -S your_server -U sa -P your_password`
+- Make sure ODBC Driver 17 for SQL Server is installed (included in Docker image)
 
 ### Database issues:
 The PostgreSQL database is stored in the `postgres_data` volume. If you need to reset it:

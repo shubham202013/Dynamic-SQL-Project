@@ -45,14 +45,19 @@ services:
       # Secret key for sessions
       - SECRET_KEY=your_secret_key_here_change_in_production
       # Static Database Credentials (update these with your values)
-      - MYSQL_HOST=localhost
-      - MYSQL_PORT=3306
+      - MYSQL_HOST=archmssql.archtelecom.net
+      - MYSQL_PORT=220
       - MYSQL_USERNAME=root
       - MYSQL_PASSWORD=
       - POSTGRES_HOST=localhost
       - POSTGRES_PORT=5432
       - POSTGRES_USERNAME=postgres
       - POSTGRES_PASSWORD=
+      - SQLSERVER_HOST=localhost
+      - SQLSERVER_PORT=1433
+      - SQLSERVER_USERNAME=sa
+      - SQLSERVER_PASSWORD=
+      - SQLSERVER_DATABASE=master
     depends_on:
       - postgres
     restart: unless-stopped

@@ -14,7 +14,7 @@ templates = Jinja2Templates(directory="templates")
 router = APIRouter()
 
 import os
-from config import MYSQL_HOST, MYSQL_PORT, MYSQL_USERNAME, MYSQL_PASSWORD, POSTGRES_HOST, POSTGRES_PORT, POSTGRES_USERNAME, POSTGRES_PASSWORD, DATABASE_URL
+from config import MYSQL_HOST, MYSQL_PORT, MYSQL_USERNAME, MYSQL_PASSWORD, POSTGRES_HOST, POSTGRES_PORT, POSTGRES_USERNAME, POSTGRES_PASSWORD, SQLSERVER_HOST, SQLSERVER_PORT, SQLSERVER_USERNAME, SQLSERVER_PASSWORD, SQLSERVER_DATABASE, DATABASE_URL
 
 # Use PostgreSQL for application database
 engine = create_engine(DATABASE_URL)
@@ -173,22 +173,35 @@ def connect_static(request: Request, db_type: str = Form(...)):
             port = POSTGRES_PORT
             username = POSTGRES_USERNAME
             password = POSTGRES_PASSWORD
+        elif db_type == "sqlserver":
+            host = SQLSERVER_HOST
+            port = SQLSERVER_PORT
+            username = SQLSERVER_USERNAME
+            password = SQLSERVER_PASSWORD
         else:
             return {"success": False, "message": "Invalid database type"}
         
         # Build connection URL
         host_with_port = f"{host}:{port}" if port else host
         
-        if password:
+        if password and password.strip():
             if db_type == "mysql":
                 url = f"mysql+mysqlconnector://{username}:{password}@{host_with_port}"
-            else:
+            elif db_type == "postgresql":
                 url = f"postgresql+psycopg2://{username}:{password}@{host_with_port}"
+            elif db_type == "sqlserver":
+                url = f"mssql+pyodbc://{username}:{password}@{host_with_port}/{SQLSERVER_DATABASE}?driver=ODBC+Driver+17+for+SQL+Server"
         else:
             if db_type == "mysql":
-                    url = f"mysql+mysqlconnector://{username}@{host_with_port}"
-            else:
-                    url = f"postgresql+psycopg2://{username}@{host_with_port}"
+                url = f"mysql+mysqlconnector://{username}@{host_with_port}"
+            elif db_type == "postgresql":
+                url = f"postgresql+psycopg2://{username}@{host_with_port}"
+            elif db_type == "sqlserver":
+                url = f"mssql+pyodbc://{username}@{host_with_port}/{SQLSERVER_DATABASE}?driver=ODBC+Driver+17+for+SQL+Server"
+        
+        # Debug: Print connection details (without password)
+        print(f"Connecting to {db_type}: {host}:{port} as {username}")
+        print(f"Connection URL: {url}")
             
         # Test connection
         engine = create_engine(url)
